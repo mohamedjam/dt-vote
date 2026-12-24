@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar"><head><title>رقمنة أم تحول؟</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:Cairo,system-ui,sans-serif;background:#FBF8F5;color:#2A211C;text-align:right;line-height:1.6;min-height:100vh}
+main{max-width:520px;margin:auto;padding:20px 18px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;color:#6B5D54;font-size:15px;border-bottom:3px solid #F0522B;padding-bottom:10px;margin-bottom:18px}
+h1{font-size:23px;line-height:1.4;margin-bottom:6px}
+p.s{font-size:18px;margin-bottom:18px}
+button{font:inherit;cursor:pointer;width:100%;border-radius:14px;min-height:64px}
+.opt{display:flex;gap:14px;align-items:center;text-align:right;background:#fff;border:2px solid #DDD2C9;padding:12px 14px;margin-bottom:12px;font-size:18px;color:inherit}
+.opt b{flex:none;width:42px;height:42px;border-radius:50%;background:#F1E8E1;display:grid;place-items:center;font-size:20px}
+.opt.on{border-color:#B93A17;background:#FFF1EC}.opt.on b{background:#B93A17;color:#fff}
+.opt:disabled{cursor:default}
+.go{background:#B93A17;color:#fff;border:0;font-weight:700;font-size:19px;margin-top:8px}
+.go:disabled{opacity:.6}
+#msg{min-height:30px;font-size:17px;font-weight:700;margin:6px 0 8px}
+button:focus-visible{outline:3px solid #2A211C;outline-offset:2px}
+</style></head><body><p id="load" role="status" style="padding:32px 20px;font-size:20px">جارٍ التحميل…</p><main>
+<div class="top"><span>يوم التحول الرقمي</span><span id="num"></span></div>
+<div id="view"></div><div id="msg" role="status"></div><button class="go" id="go"></button>
+</main>
+<script>
+/* يرسل الطلبات دون ملفات تعريف الارتباط، فلا يتأثر بحسابات Google في المتصفح */
+var API=window.API_URL||'https://script.google.com/macros/s/AKfycbz0q7EvT4f3Lx9G_K_kmRtq-1jhva2DvbHSXyxacuoVvR0IjNeo199xu9m8X28aTeYYwA/exec';
+function rpc(fn,args){var c=new AbortController(),t=setTimeout(function(){c.abort()},25000);
+  return fetch(API,{method:'POST',credentials:'omit',redirect:'follow',signal:c.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args})})
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){if(j.err)throw new Error(j.err);return j.r}).finally(function(){clearTimeout(t)})}
+var google={script:{get run(){var s=function(){},f=function(){};return new Proxy({},{get:function(_,k){
+  if(k==='withSuccessHandler')return function(h){s=h;return this};if(k==='withFailureHandler')return function(h){f=h;return this};
+  return function(){rpc(k,[].slice.call(arguments)).then(function(x){s(x)},function(e){f(e)})}}})}}};
+function start(run){var n=0;(function go(){rpc('getBoot',[]).then(run,function(){if(++n>1)document.getElementById('load').textContent='الاتصال بطيء، نعيد المحاولة…';setTimeout(go,Math.min(500*n,4000)+Math.random()*1000)})})()}
+</script><script>
+start(function(BOOT){document.getElementById('load').remove();
+var B=BOOT, L=['أ','ب','ج'], S=B.state, votes={}, busy=false, dev;
+try{dev=localStorage.getItem('dtdev')}catch(e){}
+if(!dev){dev=(Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+'00000000').slice(0,20);try{localStorage.setItem('dtdev',dev)}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+function esc(t){var d=document.createElement('i');d.textContent=t;return d.innerHTML}
+function call(fn,args,ok){busy=true;var n=0;(function go(){
+  var r=google.script.run.withSuccessHandler(function(x){busy=false;ok(x)}).withFailureHandler(function(){
+    if(++n<7){msg('الشبكة مزدحمة، نعيد الإرسال تلقائياً…');setTimeout(go,500*n+Math.random()*1500)}
+    else{busy=false;draw();msg('تعذّر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.')}});
+  r[fn].apply(r,args)})()}
+function msg(t){$('msg').textContent=t||''}
+function vk(){return S.session+S.q}
+function draw(){
+  var q=B.qs[S.q],p=S.phase,v=votes[vk()];
+  $('num').textContent=(p==='idle'||p==='end')?'':'الموقف '+(S.q+1)+' من '+B.qs.length;
+  var g=$('go');g.hidden=false;g.disabled=busy;
+  if(p==='idle'||p==='end'){
+    $('view').innerHTML=p==='end'?'<h1>شكراً لمشاركتكم</h1><p class="s">تابعوا نتائج القاعة على الشاشة.</p>'
+      :'<h1>رقمنة أم تحول؟</h1><p class="s">سنتابع معاً قصة سالم، وتختارون في كل موقف الإجابة الأصح من وجهة نظركم. التصويت مجهول ولا يُطلب اسمك.</p>';
+    g.textContent='ابدأ';g.hidden=p==='end';return}
+  $('view').innerHTML='<h1>'+esc(q.t)+'</h1><p class="s">'+esc(q.s)+'</p>'+q.o.map(function(o,i){
+    return '<button class="opt'+(v===i?' on':'')+'" data-i="'+i+'"'+(p!=='open'||busy?' disabled':'')+' aria-pressed="'+(v===i)+'"><b>'+L[i]+'</b><span>'+esc(o)+'</span></button>'}).join('');
+  g.textContent=p==='ready'?'فُتح التصويت؟ اضغط هنا':'الموقف التالي';
+}
+function apply(x){S={q:x.q,phase:x.phase,session:x.session}}
+$('view').onclick=function(e){var b=e.target.closest('.opt');if(!b||busy||S.phase!=='open')return;
+  var i=+b.dataset.i,k=vk(),old=votes[k];votes[k]=i;msg('جارٍ إرسال صوتك…');
+  call('vote',[S.session,S.q,i,dev],function(x){
+    if(x.ok){apply(x);draw();msg('وصل صوتك ✓ يمكنك تغييره قبل إغلاق التصويت.')}
+    else{if(old===undefined)delete votes[k];else votes[k]=old;apply(x);draw();msg(x.phase==='open'?'هذا هو الموقف الحالي، صوّت الآن.':'التصويت مغلق الآن. تابع الشاشة.')}});
+  draw()};
+$('go').onclick=function(){if(busy)return;var was=vk()+S.phase;msg('لحظة…');
+  call('getState',[],function(x){apply(x);draw();
+    msg(vk()+S.phase!==was?(S.phase==='ready'?'استمع إلى الموقف، ثم اضغط الزر عند فتح التصويت.':''):S.phase==='open'?'لم ننتقل بعد. ما زال التصويت مفتوحاً لهذا الموقف.':'لم يُفتح التصويت بعد. تابع الشاشة.')});
+  $('go').disabled=true};
+draw();
+});
+</script></body></html>
