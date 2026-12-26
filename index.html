@@ -4,22 +4,22 @@
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:Cairo,system-ui,sans-serif;background:#FBF8F5;color:#2A211C;text-align:right;line-height:1.6;min-height:100vh}
-main{max-width:520px;margin:auto;padding:20px 18px 40px}
+main{max-width:520px;margin:auto;padding:20px 18px 0}.foot{position:sticky;bottom:0;background:#FBF8F5;margin:0 -18px;padding:6px 18px 14px;border-top:1px solid #DDD2C9}
 .top{display:flex;justify-content:space-between;align-items:center;color:#6B5D54;font-size:15px;border-bottom:3px solid #F0522B;padding-bottom:10px;margin-bottom:18px}
 h1{font-size:23px;line-height:1.4;margin-bottom:6px}
-p.s{font-size:18px;margin-bottom:18px}
-button{font:inherit;cursor:pointer;width:100%;border-radius:14px;min-height:64px}
-.opt{display:flex;gap:14px;align-items:center;text-align:right;background:#fff;border:2px solid #DDD2C9;padding:12px 14px;margin-bottom:12px;font-size:18px;color:inherit}
+p.s{font-size:18px;margin-bottom:14px}section{padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid #DDD2C9}section:last-child{border:0;margin:0}h2{font-size:21px;line-height:1.4;margin-bottom:4px}
+button{font:inherit;cursor:pointer;width:100%;border-radius:14px;min-height:58px}
+.opt{display:flex;gap:14px;align-items:center;text-align:right;background:#fff;border:2px solid #DDD2C9;padding:12px 14px;margin-bottom:10px;font-size:17px;color:inherit}
 .opt b{flex:none;width:42px;height:42px;border-radius:50%;background:#F1E8E1;display:grid;place-items:center;font-size:20px}
 .opt.on{border-color:#B93A17;background:#FFF1EC}.opt.on b{background:#B93A17;color:#fff}
 .opt:disabled{cursor:default}
-.go{background:#B93A17;color:#fff;border:0;font-weight:700;font-size:19px;margin-top:8px}
+.go{background:#B93A17;color:#fff;border:0;font-weight:700;font-size:19px;margin-top:6px}
 .go:disabled{opacity:.6}
-#msg{min-height:30px;font-size:17px;font-weight:700;margin:6px 0 8px}
+#msg{min-height:27px;font-size:16px;font-weight:700}
 button:focus-visible{outline:3px solid #2A211C;outline-offset:2px}
 </style></head><body><p id="load" role="status" style="padding:32px 20px;font-size:20px">جارٍ التحميل…</p><main>
 <div class="top"><span>يوم التحول الرقمي</span><span id="num"></span></div>
-<div id="view"></div><div id="msg" role="status"></div><button class="go" id="go"></button>
+<div id="view"></div><div class="foot"><div id="msg" role="status"></div><button class="go" id="go"></button></div>
 </main>
 <script>
 /* يرسل الطلبات دون ملفات تعريف الارتباط، فلا يتأثر بحسابات Google في المتصفح */
@@ -33,41 +33,50 @@ var google={script:{get run(){var s=function(){},f=function(){};return new Proxy
 function start(run){var n=0;(function go(){rpc('getBoot',[]).then(run,function(){if(++n>1)document.getElementById('load').textContent='الاتصال بطيء، نعيد المحاولة…';setTimeout(go,Math.min(500*n,4000)+Math.random()*1000)})})()}
 </script><script>
 start(function(BOOT){document.getElementById('load').remove();
-var B=BOOT, L=['أ','ب','ج'], S=B.state, votes={}, busy=false, dev;
+var B=BOOT, L=['أ','ب','ج'], S=B.state, V={}, busy=false, dev, PER=B.per;
 try{dev=localStorage.getItem('dtdev')}catch(e){}
 if(!dev){dev=(Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+'00000000').slice(0,20);try{localStorage.setItem('dtdev',dev)}catch(e){}}
 var $=function(i){return document.getElementById(i)};
 function esc(t){var d=document.createElement('i');d.textContent=t;return d.innerHTML}
-function call(fn,args,ok){busy=true;var n=0;(function go(){
-  var r=google.script.run.withSuccessHandler(function(x){busy=false;ok(x)}).withFailureHandler(function(){
-    if(++n<7){msg('الشبكة مزدحمة، نعيد الإرسال تلقائياً…');setTimeout(go,500*n+Math.random()*1500)}
-    else{busy=false;draw();msg('تعذّر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.')}});
-  r[fn].apply(r,args)})()}
 function msg(t){$('msg').textContent=t||''}
-function vk(){return S.session+S.q}
+function pk(){return S.session+'|'+S.q}
+/* V[مفتاح الموقف]={want:الاختيار الظاهر، ok:آخر اختيار وصل، fly:إرسال جارٍ} */
+function cell(i){var k=pk()+'|'+i;return V[k]||(V[k]={})}
+function ids(){return B.qs.map(function(_,i){return i}).filter(function(i){return Math.floor(i/PER)===S.q})}
 function draw(){
-  var q=B.qs[S.q],p=S.phase,v=votes[vk()];
-  $('num').textContent=(p==='idle'||p==='end')?'':'الموقف '+(S.q+1)+' من '+B.qs.length;
-  var g=$('go');g.hidden=false;g.disabled=busy;
-  if(p==='idle'||p==='end'){
-    $('view').innerHTML=p==='end'?'<h1>شكراً لمشاركتكم</h1><p class="s">تابعوا نتائج القاعة على الشاشة.</p>'
-      :'<h1>رقمنة أم تحول؟</h1><p class="s">سنتابع معاً قصة سالم، وتختارون في كل موقف الإجابة الأصح من وجهة نظركم. التصويت مجهول ولا يُطلب اسمك.</p>';
-    g.textContent='ابدأ';g.hidden=p==='end';return}
-  $('view').innerHTML='<h1>'+esc(q.t)+'</h1><p class="s">'+esc(q.s)+'</p>'+q.o.map(function(o,i){
-    return '<button class="opt'+(v===i?' on':'')+'" data-i="'+i+'"'+(p!=='open'||busy?' disabled':'')+' aria-pressed="'+(v===i)+'"><b>'+L[i]+'</b><span>'+esc(o)+'</span></button>'}).join('');
-  g.textContent=p==='ready'?'فُتح التصويت؟ اضغط هنا':'الموقف التالي';
+  var p=S.phase,g=$('go'),off=p==='idle'||p==='end';
+  $('num').textContent=off?'':'الصفحة '+(S.q+1)+' من '+Math.ceil(B.qs.length/PER);
+  g.hidden=p==='end';g.disabled=busy;
+  if(off){$('view').innerHTML=p==='end'?'<h1>شكراً لمشاركتكم</h1><p class="s">تابعوا نتائج القاعة على الشاشة.</p>'
+      :'<h1>رقمنة أم تحول؟</h1><p class="s">سنتابع معاً قصة سالم في ثلاث صفحات، في كل صفحة ثلاثة مواقف، وتختارون في كل موقف الإجابة الأصح من وجهة نظركم. التصويت مجهول ولا يُطلب اسمك.</p>';
+    g.textContent='ابدأ';return}
+  $('view').innerHTML=ids().map(function(i){var q=B.qs[i],v=cell(i).want;
+    return '<section><h2>'+(i+1)+'. '+esc(q.t)+'</h2><p class="s">'+esc(q.s)+'</p>'+q.o.map(function(o,j){
+      return '<button class="opt'+(v===j?' on':'')+'" data-q="'+i+'" data-i="'+j+'"'+(p!=='open'?' disabled':'')+' aria-pressed="'+(v===j)+'"><b>'+L[j]+'</b><span>'+esc(o)+'</span></button>'}).join('')+'</section>'}).join('');
+  g.textContent=p==='ready'?'فُتح التصويت؟ اضغط هنا':'الصفحة التالية';
 }
-function apply(x){S={q:x.q,phase:x.phase,session:x.session}}
-$('view').onclick=function(e){var b=e.target.closest('.opt');if(!b||busy||S.phase!=='open')return;
-  var i=+b.dataset.i,k=vk(),old=votes[k];votes[k]=i;msg('جارٍ إرسال صوتك…');
-  call('vote',[S.session,S.q,i,dev],function(x){
-    if(x.ok){apply(x);draw();msg('وصل صوتك ✓ يمكنك تغييره قبل إغلاق التصويت.')}
-    else{if(old===undefined)delete votes[k];else votes[k]=old;apply(x);draw();msg(x.phase==='open'?'هذا هو الموقف الحالي، صوّت الآن.':'التصويت مغلق الآن. تابع الشاشة.')}});
-  draw()};
-$('go').onclick=function(){if(busy)return;var was=vk()+S.phase;msg('لحظة…');
-  call('getState',[],function(x){apply(x);draw();
-    msg(vk()+S.phase!==was?(S.phase==='ready'?'استمع إلى الموقف، ثم اضغط الزر عند فتح التصويت.':''):S.phase==='open'?'لم ننتقل بعد. ما زال التصويت مفتوحاً لهذا الموقف.':'لم يُفتح التصويت بعد. تابع الشاشة.')});
-  $('go').disabled=true};
-draw();
+function mark(i){var v=cell(i).want;document.querySelectorAll('.opt[data-q="'+i+'"]').forEach(function(b){var on=+b.dataset.i===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+function status(){if(S.phase!=='open')return;var a=ids(),n=a.filter(function(i){return cell(i).ok!==undefined}).length;
+  if(a.some(function(i){return cell(i).fly}))msg('جارٍ إرسال صوتك…');
+  else if(n===a.length)msg('وصلت إجاباتك كلها ✓ يمكنك تغييرها قبل الإغلاق.');
+  else if(n)msg('وصلت '+n+' من '+a.length+' ✓ أكمل بقية المواقف.')}
+function move(x){var was=pk()+S.phase;S={q:x.q,phase:x.phase,session:x.session};var ch=was!==pk()+S.phase;if(ch){draw()}return ch}
+function send(i){var c=cell(i),at=pk(),ses=S.session,pg=S.q,v=c.want,n=0;c.fly=true;status();
+  (function go(){rpc('vote',[ses,pg,i,v,dev]).then(function(x){c.fly=false;
+    if(x.ok){c.ok=v;if(at!==pk())return;if(c.want!==v)send(i);else status()}
+    else{c.want=c.ok;if(at!==pk())return;var pq=S.q,ps=S.session;move(x);mark(i);
+      if(S.q!==pq||S.session!==ps)scrollTo(0,0);
+      msg(S.phase==='open'&&at!==pk()?'هذه هي الصفحة الحالية، صوّت الآن.':'أُغلق التصويت. تابع الشاشة.')}
+  },function(){if(++n<7){if(at===pk())msg('الشبكة مزدحمة، نعيد الإرسال تلقائياً…');setTimeout(go,500*n+Math.random()*1500)}
+    else{c.fly=false;c.want=c.ok;if(at===pk()){mark(i);msg('تعذّر إرسال صوتك. تحقق من الإنترنت ثم اختر مرة أخرى.')}}})})()}
+$('view').onclick=function(e){var b=e.target.closest('.opt');if(!b||S.phase!=='open')return;
+  var i=+b.dataset.q,j=+b.dataset.i,c=cell(i);if(c.want===j&&(c.fly||c.ok===j))return;
+  c.want=j;mark(i);if(!c.fly)send(i)};
+$('go').onclick=function(){if(busy)return;var g=$('go'),n=0;busy=true;g.disabled=true;msg('لحظة…');
+  (function go(){rpc('getState',[]).then(function(x){busy=false;g.disabled=false;var pq=pk();
+    if(move(x)){if(pq!==pk())scrollTo(0,0);msg(S.phase==='ready'?'استمع إلى المواقف، ثم اضغط الزر عند فتح التصويت.':S.phase==='open'?'التصويت مفتوح، اختر إجابة لكل موقف.':S.phase==='end'?'':'أُغلق التصويت. تابع الشاشة.')}
+    else msg(S.phase==='open'?'ما زال التصويت مفتوحاً لهذه الصفحة.':S.phase==='idle'?'لم يبدأ النشاط بعد. انتظر إشارة المقدّم ثم اضغط مرة أخرى.':S.phase==='ready'?'لم يُفتح التصويت بعد. انتظر إشارة المقدّم.':'لم تبدأ الصفحة التالية بعد. تابع الشاشة.')
+  },function(){if(++n<7){msg('الشبكة مزدحمة، نعيد المحاولة…');setTimeout(go,500*n+Math.random()*1500)}else{busy=false;g.disabled=false;msg('تعذّر الاتصال. تحقق من الإنترنت ثم حاول مرة أخرى.')}})})()};
+draw();if(S.phase==='open')msg('التصويت مفتوح، اختر إجابة لكل موقف.');
 });
 </script></body></html>

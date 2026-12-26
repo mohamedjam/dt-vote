@@ -30,11 +30,19 @@ footer{display:flex;gap:.8rem;align-items:center;padding:.7rem 3rem;border-top:1
 footer button{font:inherit;font-weight:700;padding:.55rem 1.4rem;border-radius:.6rem;border:1px solid #BDAFA5;background:#fff;color:#2A211C;cursor:pointer}
 footer .p{background:#B93A17;border-color:#B93A17;color:#fff;min-width:16rem}
 footer #err{margin-inline-start:auto;color:#A3210A}
+.cols{--u:1rem;flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(7,max-content);column-gap:2rem;align-content:center}
+.q{display:grid;grid-row:1/-1;grid-template-rows:subgrid;padding-inline-start:2rem;border-inline-start:.12rem solid #DDD2C9}
+.q:first-child{padding:0;border:0}.cols:has(+.side){column-gap:1.4rem}.cols:has(+.side) .q:not(:first-child){padding-inline-start:1.4rem}
+#v .q h2{font-size:calc(1.85*var(--u));line-height:1.3;font-weight:800}#v .q .s{font-size:calc(1.4*var(--u));line-height:1.45;margin:calc(.3*var(--u)) 0 calc(1*var(--u))}
+#v .q .opt{font-size:calc(1.35*var(--u));line-height:1.35;gap:calc(.7*var(--u));padding:calc(.5*var(--u)) calc(.7*var(--u));margin-bottom:calc(.6*var(--u));border-radius:.8rem}
+#v .q .opt b{width:calc(2.3*var(--u));height:calc(2.3*var(--u))}#v .q .opt em{font-size:calc(1.5*var(--u))}
+#v .q .m{font-size:calc(1.2*var(--u));color:#6B5D54}#v .q .note{font-size:calc(1.4*var(--u));margin-top:calc(.3*var(--u));line-height:1.45}
+#v.ask{gap:2rem}.ask .side,.ask .side svg{width:14rem}.ask .side svg{height:14rem}.ask .side{font-size:1.3rem;gap:.5rem}.ask .n{font-size:5rem}
 [hidden]{display:none!important}
 </style></head><body><p id="load" role="status" style="padding:32px 20px;font-size:20px">جارٍ التحميل…</p>
 <header><span>يوم التحول الرقمي | محافظة الداخلية</span><span id="num"></span></header>
 <div id="v"></div>
-<footer id="ctl" hidden><button class="p" id="next"></button><button id="back">رجوع خطوة</button><button id="skip">تخطَّ الموقف</button><button id="hide">إخفاء الشريط (H)</button><button id="reset">جلسة جديدة</button><span id="err" role="status"></span></footer>
+<footer id="ctl" hidden><button class="p" id="next"></button><button id="back">رجوع خطوة</button><button id="skip">تخطَّ الصفحة</button><button id="hide">إخفاء الشريط (H)</button><button id="reset">جلسة جديدة</button><span id="err" role="status"></span></footer>
 <script>
 /* يرسل الطلبات دون ملفات تعريف الارتباط، فلا يتأثر بحسابات Google في المتصفح */
 var API=window.API_URL||'https://script.google.com/macros/s/AKfycbz0q7EvT4f3Lx9G_K_kmRtq-1jhva2DvbHSXyxacuoVvR0IjNeo199xu9m8X28aTeYYwA/exec';
@@ -1231,26 +1239,32 @@ S.total=0;
 function esc(t){var d=document.createElement('i');d.textContent=t;return d.innerHTML}
 var QR=(function(){var m=B.qr,n=m.length,d='';m.forEach(function(row,r){for(var c=0;c<n;c++)if(row.charAt(c)==='1')d+='M'+(c+4)+' '+(r+4)+'h1v1h-1z'});
   return n?'<svg viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges" role="img" aria-label="رمز الدخول إلى التصويت"><path d="'+d+'"/></svg>':''})();
-var NX={idle:'اعرض الموقف الأول',ready:'افتح التصويت',open:'أغلق التصويت',closed:'اكشف النتيجة'};
+var NX={idle:'اعرض الصفحة الأولى',ready:'افتح التصويت',open:'أغلق التصويت',closed:'اكشف النتائج'};
+/* أكبر خط تتسع له الشاشة */
+function fit(){var c=document.querySelector('.cols');if(!c)return;var q=c.querySelectorAll('.q');
+  for(var u=1.3;u>=.55;u-=.03){c.style.setProperty('--u',u+'rem');if(q[0].offsetHeight<=c.clientHeight&&c.scrollWidth<=c.clientWidth)break}}
+addEventListener('resize',fit);if(document.fonts){document.fonts.ready.then(fit);document.fonts.addEventListener('loadingdone',fit)}
+function ans(n){return 'عدد الإجابات: '+n}
 function draw(){
-  var p=S.phase,q=B.qs[S.q];
-  $('num').textContent=(p==='idle'||p==='end')?'':'الموقف '+(S.q+1)+' من '+B.qs.length;
-  $('next').textContent=NX[p]||(p==='end'?'انتهى النشاط':S.q<B.qs.length-1?'الموقف التالي':'النتائج النهائية');$('next').disabled=p==='end';
+  var p=S.phase,P=Math.ceil(B.qs.length/B.per);
+  $('num').textContent=(p==='idle'||p==='end')?'':'الصفحة '+(S.q+1)+' من '+P;
+  $('next').textContent=NX[p]||(p==='end'?'انتهى النشاط':S.q<P-1?'الصفحة التالية':'النتائج النهائية');$('next').disabled=p==='end';
   var k=[S.session,S.q,p].join();
-  if(k===sig&&p!=='reveal'&&p!=='end'){var t=$('tot');if(t)t.textContent=S.total;return}
+  if(k===sig&&p!=='reveal'&&p!=='end'){var t=$('tot');if(t)t.textContent=S.total;(S.ns||[]).forEach(function(n,i){var m=$('m'+i);if(m)m.textContent=ans(n)});return}
   if(k===sig&&JSON.stringify(S)===draw.last)return;
   var fresh=k!==sig;sig=k;draw.last=JSON.stringify(S);
-  var v=$('v');v.className=p==='idle'?'big':p==='reveal'||p==='end'?'rv':'';
+  var v=$('v');v.className=p==='idle'?'big':p==='end'?'rv':p==='reveal'?'rv':'ask';
   if(p==='idle'){v.innerHTML='<div class="main"><h1>رقمنة أم تحول؟</h1><p class="s">امسحوا الرمز بكاميرا الهاتف، ثم اختاروا الإجابة الأصح في كل موقف.<br>التصويت مجهول ولا يحتاج إلى تسجيل.</p></div><div class="side">'+QR+'</div>';return}
   if(p==='end'){v.innerHTML='<div class="main"><h1>كيف رأت القاعة مفاهيم التحول الرقمي؟</h1><p style="font-size:1.6rem">نسبة من اختاروا الإجابة الأصح</p><div class="sum">'+S.summary.map(function(x){
     return '<div class="row"><span>'+esc(x.c)+'</span><div class="bar"><i style="width:'+(x.pct||0)+'%"></i></div><em>'+(x.pct==null?'—':x.pct+'%')+'</em></div>'}).join('')+'</div></div>';return}
-  var rv=p==='reveal',c=S.counts||[0,0,0],T=S.total||0;
-  var pc=c.map(function(x){return T?Math.round(x*100/T):0});
-  v.innerHTML='<div class="main"><h1>'+esc(q.t)+'</h1><p class="s">'+esc(q.s)+'</p>'+q.o.map(function(o,i){
-    return '<div class="opt'+(rv&&i===S.answer?' yes':'')+'">'+(rv?'<i data-w="'+pc[i]+'"></i>':'')+'<b>'+L[i]+'</b><span>'+esc(o)+(rv&&i===S.answer?' ✓':'')+'</span>'+(rv?'<em>'+pc[i]+'%</em>':'')+'</div>'}).join('')
-    +(rv?'<p class="note"><strong>'+esc(S.c)+' <bdi>('+esc(S.e)+')</bdi></strong><br>'+esc(S.n)+'</p>':'')+'</div>'
-    +'<div class="side">'+(rv?'':QR)+(p==='ready'?'<div>يُفتح التصويت بعد لحظات</div>':'<div class="n" id="tot">'+T+'</div><div>'+(p==='open'?'عدد الأصوات حتى الآن':'عدد الأصوات')+'</div>')+'</div>';
-  var bars=v.querySelectorAll('.opt i');var set=function(){bars.forEach(function(b){b.style.width=b.dataset.w+'%'})};
+  var rv=p==='reveal',f=S.q*B.per;
+  v.innerHTML='<div class="cols">'+B.qs.slice(f,f+B.per).map(function(q,k){var R=rv?S.res[k]:null,c=R?R.counts:[0,0,0],T=c[0]+c[1]+c[2];
+    return '<div class="q"><h2>'+(f+k+1)+'. '+esc(q.t)+'</h2><p class="s">'+esc(q.s)+'</p>'+q.o.map(function(o,i){var y=rv&&i===R.answer,pc=T?Math.round(c[i]*100/T):0;
+      return '<div class="opt'+(y?' yes':'')+'">'+(rv?'<i data-w="'+pc+'"></i>':'')+'<b>'+L[i]+'</b><span>'+esc(o)+(y?' ✓':'')+'</span>'+(rv?'<em>'+pc+'%</em>':'')+'</div>'}).join('')
+      +'<p class="m"'+(p==='ready'?'':' id="m'+k+'"')+'>'+(p==='ready'?'':ans(rv?T:(S.ns||[])[k]||0))+'</p>'
+      +(rv?'<p class="note"><strong>'+esc(R.c)+' <bdi>('+esc(R.e)+')</bdi></strong><br>'+esc(R.n)+'</p>':'<p></p>')+'</div>'}).join('')+'</div>'
+    +(rv?'':'<div class="side">'+QR+(p==='ready'?'<div>يُفتح التصويت بعد لحظات</div>':'<div class="n" id="tot">'+(S.total||0)+'</div><div>'+(p==='open'?'مشاركاً حتى الآن':'مشاركاً')+'</div>')+'</div>');
+  fit();var bars=v.querySelectorAll('.opt i');var set=function(){bars.forEach(function(b){b.style.width=b.dataset.w+'%'})};
   fresh?setTimeout(set,60):set();
 }
 function poll(){var my=seq;google.script.run.withSuccessHandler(function(x){if(my===seq&&!busy){S=x;draw();$('err').textContent=''}setTimeout(poll,2000)})
